@@ -1,0 +1,4 @@
+changes:
+  - {type: set_cell, src: Guests, dst: PCI_Servers, sgacls: [Deny_IP_Log], default_rule: DENY_IP}
+  - {type: set_cell, src: IoT_Devices, dst: Production_Servers, sgacls: [IoT_Mgmt], default_rule: DENY_IP}
+  - {type: set_sgacl, name: POS_Payments, content: "permit tcp dst eq 443\ndeny ip log"}

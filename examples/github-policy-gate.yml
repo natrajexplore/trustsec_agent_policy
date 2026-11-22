@@ -1,0 +1,42 @@
+# Copy to .github/workflows/trustsec-policy-gate.yml in the repo that holds trustsec-matrix.json and intents.yaml
+name: TrustSec policy gate
+
+on:
+  pull_request:
+    paths: ["trustsec-matrix.json", "intents.yaml"]
+
+permissions:
+  contents: read
+  security-events: write     # upload SARIF to code scanning
+  pull-requests: write       # comment the effective-access diff
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install "trustsec-policy-agent @ git+https://github.com/natrajexplore/trustsec_agent_policy@main"  # pin to a release tag once published
+
+      - name: Analyze (SARIF)
+        run: tsagent analyze -s trustsec-matrix.json -i intents.yaml -f sarif -o trustsec.sarif
+      - uses: github/codeql-action/upload-sarif@v3
+        if: always()
+        with:
+          sarif_file: trustsec.sarif
+          category: trustsec
+
+      - name: Effective-access diff vs base branch
+        run: |
+          git show origin/${{ github.base_ref }}:trustsec-matrix.json > base.json
+          tsagent diff base.json trustsec-matrix.json -o diff.md
+      - uses: marocchino/sticky-pull-request-comment@v2
+        with:
+          path: diff.md
+
+      - name: Gate
+        run: tsagent analyze -s trustsec-matrix.json -i intents.yaml --fail-on high --no-grid > /dev/null

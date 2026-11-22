@@ -1,0 +1,489 @@
+{
+  "schema": "trustsec-matrix/v1",
+  "source": "sample:enterprise-demo",
+  "captured_at": "2026-11-20T00:00:00+00:00",
+  "sgts": [
+    {
+      "id": "84b2b6ce-ba56-5980-be46-2acec91bb31a",
+      "name": "Unknown",
+      "value": 0,
+      "description": "Unknown group"
+    },
+    {
+      "id": "f3e18f06-eae0-5c27-9203-d2f5662a32aa",
+      "name": "TrustSec_Devices",
+      "value": 2,
+      "description": "TrustSec network devices"
+    },
+    {
+      "id": "8a43257c-04b8-5ff2-a986-8ffb6bfa3b65",
+      "name": "Network_Services",
+      "value": 3,
+      "description": "DNS, DHCP, NTP, posture and remediation servers"
+    },
+    {
+      "id": "68157c3d-6c35-59bb-98aa-525fd8819fc2",
+      "name": "Employees",
+      "value": 4,
+      "description": "Corporate employees"
+    },
+    {
+      "id": "1243d83c-aac6-5247-8a4f-9c3ab2af1ec6",
+      "name": "Contractors",
+      "value": 5,
+      "description": "Third-party contractors"
+    },
+    {
+      "id": "5005623d-d0fe-53d1-8c39-6e448ab6f8c1",
+      "name": "Guests",
+      "value": 6,
+      "description": "Guest Wi-Fi users"
+    },
+    {
+      "id": "68da921e-8ec2-52de-a6c5-b17137f6e5ee",
+      "name": "Developers",
+      "value": 8,
+      "description": "Software developers"
+    },
+    {
+      "id": "1f5ecbcc-38a9-580d-8563-b686610f5f99",
+      "name": "Auditors",
+      "value": 9,
+      "description": "Internal and external auditors"
+    },
+    {
+      "id": "10c443d3-cb42-5b57-9035-0c70f81eb50a",
+      "name": "Point_of_Sale_Systems",
+      "value": 10,
+      "description": "Store POS terminals"
+    },
+    {
+      "id": "103eadb3-e7ee-59ea-8b82-1e06ac1dfdeb",
+      "name": "Production_Servers",
+      "value": 11,
+      "description": "Production application servers"
+    },
+    {
+      "id": "cea3aafe-c5fc-5df6-8d9d-7c51d475eced",
+      "name": "Development_Servers",
+      "value": 12,
+      "description": "Development servers"
+    },
+    {
+      "id": "92c220aa-f029-5599-a68f-116eec5fad50",
+      "name": "PCI_Servers",
+      "value": 14,
+      "description": "Cardholder data environment"
+    },
+    {
+      "id": "76d110b4-9ea9-5f57-8e1a-d5ef00bd5700",
+      "name": "BYOD",
+      "value": 15,
+      "description": "Personal devices"
+    },
+    {
+      "id": "817d8494-5cc2-5208-a4a9-c454720ce8cd",
+      "name": "Domain_Controllers",
+      "value": 16,
+      "description": "Active Directory domain controllers"
+    },
+    {
+      "id": "eff691a9-3859-55c9-baff-d7824a04fe80",
+      "name": "IoT_Devices",
+      "value": 20,
+      "description": "Building management and IoT sensors"
+    },
+    {
+      "id": "3e37a110-b3b8-5cdf-b08a-c29c479d9763",
+      "name": "Quarantined_Systems",
+      "value": 255,
+      "description": "Non-compliant endpoints"
+    },
+    {
+      "id": "fdfa4cf4-ab36-59e4-92d1-be1b55fac2ae",
+      "name": "ANY",
+      "value": 65535,
+      "description": "Any group"
+    }
+  ],
+  "sgacls": [
+    {
+      "id": "27f0bdb6-ae9a-5683-822c-73a14b146c8e",
+      "name": "AD_Services",
+      "content": "permit tcp dst eq 88\npermit udp dst eq 88\npermit tcp dst eq 389\npermit tcp dst eq 636\npermit tcp dst eq 445\npermit udp dst eq 53\npermit tcp dst eq 53\npermit tcp dst eq 135\npermit tcp dst range 49152 65535\ndeny ip log",
+      "description": "",
+      "ip_version": "IP_AGNOSTIC"
+    },
+    {
+      "id": "9b5798dd-20a2-5625-8681-fb3c579dd15c",
+      "name": "Audit_Read",
+      "content": "permit tcp dst range 1 1024\npermit tcp dst eq 443\ndeny udp dst eq 53\npermit udp\ndeny ip",
+      "description": "",
+      "ip_version": "IP_AGNOSTIC"
+    },
+    {
+      "id": "9ae191da-ab13-5650-9ab1-5bef255ea05b",
+      "name": "Broken_ACL",
+      "content": "permit tcp dst eqq 443\ndeny ip",
+      "description": "",
+      "ip_version": "IP_AGNOSTIC"
+    },
+    {
+      "id": "6bcff363-6e5a-5e57-aa69-716810052e1f",
+      "name": "Deny_IP",
+      "content": "deny ip",
+      "description": "",
+      "ip_version": "IP_AGNOSTIC"
+    },
+    {
+      "id": "b1c87076-1332-5b3c-997b-6463eba985c9",
+      "name": "Deny_IP_Log",
+      "content": "deny ip log",
+      "description": "",
+      "ip_version": "IP_AGNOSTIC"
+    },
+    {
+      "id": "2dd418ad-b0a4-56cf-98c4-2436040f3605",
+      "name": "IoT_Mgmt",
+      "content": "permit tcp dst eq 443\npermit udp dst eq 123",
+      "description": "",
+      "ip_version": "IP_AGNOSTIC"
+    },
+    {
+      "id": "6070ef9b-4cbd-526c-b85a-d0a61a7d1908",
+      "name": "Legacy_Mgmt",
+      "content": "permit tcp dst eq 22\npermit tcp dst eq 23\npermit udp dst eq 161\ndeny ip",
+      "description": "",
+      "ip_version": "IP_AGNOSTIC"
+    },
+    {
+      "id": "02a2e193-9fa3-5da8-80e3-fcf6ec0e4a17",
+      "name": "Old_Unused",
+      "content": "permit tcp dst eq 3389\ndeny ip",
+      "description": "",
+      "ip_version": "IP_AGNOSTIC"
+    },
+    {
+      "id": "a4c21543-fa52-51ce-ab44-e963a5d27c0b",
+      "name": "PCI_Allowed",
+      "content": "permit tcp dst eq 443\npermit tcp dst eq 1433\ndeny ip log",
+      "description": "",
+      "ip_version": "IP_AGNOSTIC"
+    },
+    {
+      "id": "84ebb596-7112-5223-9849-45a447529807",
+      "name": "Permit_IP",
+      "content": "permit ip",
+      "description": "",
+      "ip_version": "IP_AGNOSTIC"
+    },
+    {
+      "id": "661ef829-94bf-5bbb-a39e-61b1acf2b519",
+      "name": "POS_Payments",
+      "content": "permit tcp dst eq 443\npermit ip\ndeny tcp dst eq 22",
+      "description": "",
+      "ip_version": "IP_AGNOSTIC"
+    },
+    {
+      "id": "660e3c3f-c541-5778-a9cc-d902190877be",
+      "name": "Remediation_Only",
+      "content": "permit udp dst eq 53\npermit udp dst eq 67\npermit tcp dst eq 8443\ndeny ip log",
+      "description": "",
+      "ip_version": "IP_AGNOSTIC"
+    },
+    {
+      "id": "2fb8da71-c03b-519c-b657-010a3f58f40f",
+      "name": "Web_Only",
+      "content": "permit tcp dst eq 443\npermit tcp dst eq 80\ndeny ip log",
+      "description": "",
+      "ip_version": "IP_AGNOSTIC"
+    }
+  ],
+  "cells": [
+    {
+      "id": "a74be120-81e0-581c-be6b-be254562a3cf",
+      "src_id": "68157c3d-6c35-59bb-98aa-525fd8819fc2",
+      "dst_id": "103eadb3-e7ee-59ea-8b82-1e06ac1dfdeb",
+      "sgacl_ids": [
+        "2fb8da71-c03b-519c-b657-010a3f58f40f"
+      ],
+      "default_rule": "DENY_IP",
+      "status": "ENABLED",
+      "name": "Employees-Production_Servers",
+      "description": "",
+      "src": "Employees",
+      "dst": "Production_Servers",
+      "sgacls": [
+        "Web_Only"
+      ]
+    },
+    {
+      "id": "206e75d0-03e8-53fd-98c5-65ed652724cf",
+      "src_id": "68157c3d-6c35-59bb-98aa-525fd8819fc2",
+      "dst_id": "92c220aa-f029-5599-a68f-116eec5fad50",
+      "sgacl_ids": [
+        "a4c21543-fa52-51ce-ab44-e963a5d27c0b"
+      ],
+      "default_rule": "DENY_IP",
+      "status": "ENABLED",
+      "name": "Employees-PCI_Servers",
+      "description": "",
+      "src": "Employees",
+      "dst": "PCI_Servers",
+      "sgacls": [
+        "PCI_Allowed"
+      ]
+    },
+    {
+      "id": "3aac63b9-1820-5802-97d8-8948c954abf3",
+      "src_id": "68157c3d-6c35-59bb-98aa-525fd8819fc2",
+      "dst_id": "817d8494-5cc2-5208-a4a9-c454720ce8cd",
+      "sgacl_ids": [
+        "27f0bdb6-ae9a-5683-822c-73a14b146c8e"
+      ],
+      "default_rule": "NONE",
+      "status": "ENABLED",
+      "name": "Employees-Domain_Controllers",
+      "description": "",
+      "src": "Employees",
+      "dst": "Domain_Controllers",
+      "sgacls": [
+        "AD_Services"
+      ]
+    },
+    {
+      "id": "50c1521c-2ada-55f3-82f9-6f8d091c0d37",
+      "src_id": "1243d83c-aac6-5247-8a4f-9c3ab2af1ec6",
+      "dst_id": "103eadb3-e7ee-59ea-8b82-1e06ac1dfdeb",
+      "sgacl_ids": [
+        "2fb8da71-c03b-519c-b657-010a3f58f40f"
+      ],
+      "default_rule": "DENY_IP",
+      "status": "DISABLED",
+      "name": "Contractors-Production_Servers",
+      "description": "",
+      "src": "Contractors",
+      "dst": "Production_Servers",
+      "sgacls": [
+        "Web_Only"
+      ]
+    },
+    {
+      "id": "fbd0183d-cc83-54b6-81cf-2f30eed568a5",
+      "src_id": "1243d83c-aac6-5247-8a4f-9c3ab2af1ec6",
+      "dst_id": "cea3aafe-c5fc-5df6-8d9d-7c51d475eced",
+      "sgacl_ids": [
+        "6070ef9b-4cbd-526c-b85a-d0a61a7d1908"
+      ],
+      "default_rule": "DENY_IP",
+      "status": "ENABLED",
+      "name": "Contractors-Development_Servers",
+      "description": "",
+      "src": "Contractors",
+      "dst": "Development_Servers",
+      "sgacls": [
+        "Legacy_Mgmt"
+      ]
+    },
+    {
+      "id": "e1bf924a-48cf-509c-acb9-91b2d8f4eecf",
+      "src_id": "1243d83c-aac6-5247-8a4f-9c3ab2af1ec6",
+      "dst_id": "92c220aa-f029-5599-a68f-116eec5fad50",
+      "sgacl_ids": [
+        "2fb8da71-c03b-519c-b657-010a3f58f40f"
+      ],
+      "default_rule": "DENY_IP",
+      "status": "ENABLED",
+      "name": "Contractors-PCI_Servers",
+      "description": "",
+      "src": "Contractors",
+      "dst": "PCI_Servers",
+      "sgacls": [
+        "Web_Only"
+      ]
+    },
+    {
+      "id": "39ce7490-0b3e-5b54-8037-e899232aedfe",
+      "src_id": "5005623d-d0fe-53d1-8c39-6e448ab6f8c1",
+      "dst_id": "103eadb3-e7ee-59ea-8b82-1e06ac1dfdeb",
+      "sgacl_ids": [
+        "b1c87076-1332-5b3c-997b-6463eba985c9"
+      ],
+      "default_rule": "DENY_IP",
+      "status": "ENABLED",
+      "name": "Guests-Production_Servers",
+      "description": "",
+      "src": "Guests",
+      "dst": "Production_Servers",
+      "sgacls": [
+        "Deny_IP_Log"
+      ]
+    },
+    {
+      "id": "55d8918c-3d63-54dd-8c21-4a79afe92c21",
+      "src_id": "68da921e-8ec2-52de-a6c5-b17137f6e5ee",
+      "dst_id": "103eadb3-e7ee-59ea-8b82-1e06ac1dfdeb",
+      "sgacl_ids": [
+        "2fb8da71-c03b-519c-b657-010a3f58f40f"
+      ],
+      "default_rule": "DENY_IP",
+      "status": "MONITOR",
+      "name": "Developers-Production_Servers",
+      "description": "",
+      "src": "Developers",
+      "dst": "Production_Servers",
+      "sgacls": [
+        "Web_Only"
+      ]
+    },
+    {
+      "id": "ecf76220-9c52-5d6d-a5cd-4da74392a2bb",
+      "src_id": "68da921e-8ec2-52de-a6c5-b17137f6e5ee",
+      "dst_id": "cea3aafe-c5fc-5df6-8d9d-7c51d475eced",
+      "sgacl_ids": [
+        "84ebb596-7112-5223-9849-45a447529807"
+      ],
+      "default_rule": "NONE",
+      "status": "ENABLED",
+      "name": "Developers-Development_Servers",
+      "description": "",
+      "src": "Developers",
+      "dst": "Development_Servers",
+      "sgacls": [
+        "Permit_IP"
+      ]
+    },
+    {
+      "id": "8f180a68-be71-54a7-a19d-24bd9b772617",
+      "src_id": "1f5ecbcc-38a9-580d-8563-b686610f5f99",
+      "dst_id": "103eadb3-e7ee-59ea-8b82-1e06ac1dfdeb",
+      "sgacl_ids": [
+        "00000000-dead-beef-0000-000000000000"
+      ],
+      "default_rule": "DENY_IP",
+      "status": "ENABLED",
+      "name": "Auditors-Production_Servers",
+      "description": "",
+      "src": "Auditors",
+      "dst": "Production_Servers",
+      "sgacls": [
+        null
+      ]
+    },
+    {
+      "id": "faebfee9-fefc-5c1c-9974-5813cf77ec1b",
+      "src_id": "1f5ecbcc-38a9-580d-8563-b686610f5f99",
+      "dst_id": "92c220aa-f029-5599-a68f-116eec5fad50",
+      "sgacl_ids": [
+        "9b5798dd-20a2-5625-8681-fb3c579dd15c"
+      ],
+      "default_rule": "DENY_IP",
+      "status": "ENABLED",
+      "name": "Auditors-PCI_Servers",
+      "description": "",
+      "src": "Auditors",
+      "dst": "PCI_Servers",
+      "sgacls": [
+        "Audit_Read"
+      ]
+    },
+    {
+      "id": "0f1e1d28-ac8f-581d-b0fa-4ce5a51aec65",
+      "src_id": "10c443d3-cb42-5b57-9035-0c70f81eb50a",
+      "dst_id": "92c220aa-f029-5599-a68f-116eec5fad50",
+      "sgacl_ids": [
+        "661ef829-94bf-5bbb-a39e-61b1acf2b519"
+      ],
+      "default_rule": "DENY_IP",
+      "status": "ENABLED",
+      "name": "Point_of_Sale_Systems-PCI_Servers",
+      "description": "",
+      "src": "Point_of_Sale_Systems",
+      "dst": "PCI_Servers",
+      "sgacls": [
+        "POS_Payments"
+      ]
+    },
+    {
+      "id": "0dae88af-8611-5ea1-8a2e-90b9ed119413",
+      "src_id": "76d110b4-9ea9-5f57-8e1a-d5ef00bd5700",
+      "dst_id": "103eadb3-e7ee-59ea-8b82-1e06ac1dfdeb",
+      "sgacl_ids": [
+        "9ae191da-ab13-5650-9ab1-5bef255ea05b"
+      ],
+      "default_rule": "DENY_IP",
+      "status": "ENABLED",
+      "name": "BYOD-Production_Servers",
+      "description": "",
+      "src": "BYOD",
+      "dst": "Production_Servers",
+      "sgacls": [
+        "Broken_ACL"
+      ]
+    },
+    {
+      "id": "ca7b66b2-5269-517e-bc4d-44d1ca6c970a",
+      "src_id": "eff691a9-3859-55c9-baff-d7824a04fe80",
+      "dst_id": "103eadb3-e7ee-59ea-8b82-1e06ac1dfdeb",
+      "sgacl_ids": [
+        "2dd418ad-b0a4-56cf-98c4-2436040f3605"
+      ],
+      "default_rule": "NONE",
+      "status": "ENABLED",
+      "name": "IoT_Devices-Production_Servers",
+      "description": "",
+      "src": "IoT_Devices",
+      "dst": "Production_Servers",
+      "sgacls": [
+        "IoT_Mgmt"
+      ]
+    },
+    {
+      "id": "39aa0227-85bf-5ee0-8c6c-11cac0c8ec7b",
+      "src_id": "3e37a110-b3b8-5cdf-b08a-c29c479d9763",
+      "dst_id": "8a43257c-04b8-5ff2-a986-8ffb6bfa3b65",
+      "sgacl_ids": [
+        "660e3c3f-c541-5778-a9cc-d902190877be"
+      ],
+      "default_rule": "DENY_IP",
+      "status": "ENABLED",
+      "name": "Quarantined_Systems-Network_Services",
+      "description": "",
+      "src": "Quarantined_Systems",
+      "dst": "Network_Services",
+      "sgacls": [
+        "Remediation_Only"
+      ]
+    },
+    {
+      "id": "147ad717-1fe8-50d0-b24b-d7f1a0286c3e",
+      "src_id": "3e37a110-b3b8-5cdf-b08a-c29c479d9763",
+      "dst_id": "103eadb3-e7ee-59ea-8b82-1e06ac1dfdeb",
+      "sgacl_ids": [
+        "6bcff363-6e5a-5e57-aa69-716810052e1f"
+      ],
+      "default_rule": "DENY_IP",
+      "status": "ENABLED",
+      "name": "Quarantined_Systems-Production_Servers",
+      "description": "",
+      "src": "Quarantined_Systems",
+      "dst": "Production_Servers",
+      "sgacls": [
+        "Deny_IP"
+      ]
+    },
+    {
+      "id": "75fcf64b-0bef-585b-917e-aa0b67a4ac6d",
+      "src_id": "fdfa4cf4-ab36-59e4-92d1-be1b55fac2ae",
+      "dst_id": "fdfa4cf4-ab36-59e4-92d1-be1b55fac2ae",
+      "sgacl_ids": [],
+      "default_rule": "PERMIT_IP",
+      "status": "ENABLED",
+      "name": "Default egress rule",
+      "description": "",
+      "src": "ANY",
+      "dst": "ANY",
+      "sgacls": []
+    }
+  ]
+}

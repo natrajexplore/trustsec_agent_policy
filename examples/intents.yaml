@@ -1,0 +1,31 @@
+intents:
+  - id: ZT-01
+    description: Guests and BYOD must never reach the cardholder data environment
+    from: [Guests, BYOD]
+    to: PCI_Servers
+    deny: any
+  - id: ZT-02
+    description: Quarantined endpoints may only reach remediation services
+    from: Quarantined_Systems
+    to: "*"
+    allow_only: [udp/53, udp/67, tcp/8443]
+  - id: ZT-03
+    description: IoT may only use HTTPS and NTP towards production
+    from: IoT_Devices
+    to: Production_Servers
+    allow_only: [tcp/443, udp/123]
+  - id: ZT-04
+    description: Employees must be able to authenticate against AD
+    from: Employees
+    to: Domain_Controllers
+    must_allow: [tcp/88, udp/88, tcp/389, udp/53]
+  - id: ZT-05
+    description: No group may use Telnet anywhere
+    from: "*"
+    to: "*"
+    deny: [tcp/23]
+  - id: ZT-06
+    description: POS terminals may only use HTTPS to PCI
+    from: Point_of_Sale_Systems
+    to: PCI_Servers
+    allow_only: [tcp/443]
