@@ -16,7 +16,10 @@ All notable changes to this project are documented here. The format follows
 - Custom baselines must be bare file names, checked before any filesystem access (a UNC path would otherwise open an
   SMB connection). Bearer auth also guards websocket scopes and accepts the scheme case-insensitively.
 - MCP input limits (argument length, intents YAML size, intent count and group pairs, number of changes, SGACL size,
-  SGACLs per cell). Write tools are annotated
+  SGACLs per cell). `simulate_change` returns a `policy_version` (content hash); the write tools take it as
+  `expected_version` and refuse (`StalePolicyError`) if the policy changed since the reviewed preview, and warn when
+  it is missing. The ISE backend also re-reads the target object before the PUT (best effort; ERS has no
+  conditional writes). Write tools are annotated
   `destructiveHint: true`. `update_sgacl` and both backends refuse unparseable content and unknown SGACLs.
 
 ### Fixed
@@ -40,7 +43,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 - TS014 also fires when the default policy is only partly permissive (medium); it stays high when the default
-  permits everything or the pair ends up permitting all traffic. Title: "Allow-list SGACL leaks through the default
+  permits everything or the pair ends up permitting all traffic, and is low when only ICMP leaks. With a MONITOR
+  default, everything the cell leaves unmatched is reported as leaking (high). Title: "Allow-list SGACL leaks through the default
   policy". Finding IDs are unchanged.
 - Snapshot loading is stricter (duplicate cells/SGTs/SGACLs, case-insensitive duplicate names, unknown status or
   catch-all values, unknown SGT references). Snapshots that were silently ambiguous now fail with a clear error.

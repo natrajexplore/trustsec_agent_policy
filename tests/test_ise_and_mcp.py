@@ -419,3 +419,62 @@ async def test_bearer_auth_refuses_websocket_and_accepts_lowercase_scheme():
     await app({"type": "http", "headers": [(b"authorization", b"bearer " + b"t" * 32)]}, receive, send)
     await app({"type": "lifespan"}, receive, send)
     assert reached == ["http", "lifespan"]
+
+
+@pytest.mark.anyio
+async def test_writes_refuse_stale_preview(tmp_path):
+    from trustsec_agent.ise import StalePolicyError
+
+    snap = tmp_path / "m.json"
+    enterprise_demo().save(snap)
+    be = FileBackend(snap)
+    approved = (await be.load()).version  # what the human reviewed
+    # someone else changes an SGACL the cell relies on after the preview was approved
+    await be.set_sgacl("Deny_IP_Log", "permit ip")
+    with pytest.raises(StalePolicyError, match="changed since"):
+        await be.set_cell("Guests", "PCI_Servers", ["Deny_IP_Log"], "DENY_IP", "ENABLED", expected_version=approved)
+    m = await be.load()
+    assert m.cell(m.sgt("Guests"), m.sgt("PCI_Servers")) is None  # nothing written
+    r = await be.set_cell("Guests", "PCI_Servers", ["Deny_IP_Log"], "DENY_IP", "ENABLED", expected_version=m.version)
+    assert r["updated"]
+
+    fake = FakeErs()
+    ise = IseBackend(settings(), httpx2.MockTransport(fake.handler))
+    with pytest.raises(StalePolicyError):
+        await ise.set_cell("Guests", "PCI_Servers", ["Deny_IP_Log"], "DENY_IP", "ENABLED", expected_version="sha256:old")
+    assert not any(c.startswith(("PUT", "POST")) for c in fake.calls)
+    current = (await ise.load()).version
+    r = await ise.set_cell("Employees", "PCI_Servers", ["Web_Only"], "DENY_IP", "ENABLED", expected_version=current)
+    assert r["updated"] and any(c.startswith("PUT") for c in fake.calls)
+
+
+def test_policy_version_ignores_metadata_and_tracks_content():
+    m = enterprise_demo()
+    m2 = m.copy()
+    m2.captured_at, m2.source = "2030-01-01T00:00:00+00:00", "elsewhere"
+    assert m.version == m2.version and m.version.startswith("sha256:")
+    from trustsec_agent.diff import apply_change
+
+    changed = apply_change(m, {"type": "set_sgacl", "name": "Web_Only", "content": "deny ip"})
+    assert changed.version != m.version
+
+
+@pytest.mark.anyio
+async def test_mcp_preview_version_round_trip(tmp_path):
+    snap = tmp_path / "m.json"
+    enterprise_demo().save(snap)
+    server = build_server(PolicyContext(FileBackend(snap)), enable_writes=True)
+    change = {"type": "set_cell", "src": "Guests", "dst": "PCI_Servers", "sgacls": ["Deny_IP_Log"], "default_rule": "DENY_IP"}
+    args = {k: v for k, v in change.items() if k != "type"}
+    async with Client(server) as c:
+        sim = json.loads((await c.call_tool("simulate_change", {"changes": [change]})).content[0].text)
+        version = sim["policy_version"]
+        # an out-of-band edit after the preview (another admin)
+        await FileBackend(snap).set_sgacl("Web_Only", "permit ip")
+        stale = await c.call_tool("update_matrix_cell", {**args, "expected_version": version})
+        assert stale.is_error and "changed since" in stale.content[0].text
+        sim = json.loads((await c.call_tool("simulate_change", {"changes": [change]})).content[0].text)
+        ok = await c.call_tool("update_matrix_cell", {**args, "expected_version": sim["policy_version"]})
+        assert not ok.is_error and "warning" not in json.loads(ok.content[0].text)
+        unchecked = await c.call_tool("update_sgacl", {"name": "Web_Only", "content": "permit tcp dst eq 443\ndeny ip"})
+        assert not unchecked.is_error and "expected_version" in json.loads(unchecked.content[0].text)["warning"]

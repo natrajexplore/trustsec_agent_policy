@@ -28,7 +28,7 @@ build on `reachability`. `report.py`, `cli.py` and `mcp_server.py` are thin pres
 Semantics spec: [docs/semantics.md](docs/semantics.md).
 
 ## Status
-- **v1.0.0 (2026-11-20).** Feature-complete for the first Code Exchange submission. 50 tests at release, 87 after the
+- **v1.0.0 (2026-11-20).** Feature-complete for the first Code Exchange submission. 50 tests at release, 92 after the
   2026-11-21/22 hardening pass (parser, range math, evaluator, analyzers, intents, diff/simulate, ERS client vs mock incl.
   pagination/origin/retry/401/writes, MCP e2e incl. auth and limits, CLI).
   Validated live behind mcp-guardrail-gateway (approval, apply, verify, rollback).
@@ -70,4 +70,6 @@ See `/code-exchange-check`. Topics: `cisco`, `ise`, `trustsec`, `zero-trust`, `m
 | 2026-11-20 | Posture score = diminishing penalty × segmentation ratio | Can't be gamed by cosmetic cleanup; rewards real segmentation |
 | 2026-11-21 | Keep invariant 5 (unparseable ACEs excluded) and attach `caveats` to dependent answers | Devices may accept syntax the parser doesn't know; a pass must never be silently trusted |
 | 2026-11-21 | Remote MCP over HTTP requires a bearer token (`TSA_HTTP_TOKEN`); loopback stays open | Unauthenticated policy read/write on the network is not acceptable |
-| 2026-11-21 | TS014 partial leaks are medium; high when the default permits everything or the pair is left wide open | Avoid flooding "default permits ICMP" designs, without downgrading pairs that are fully open |
+| 2026-11-21 | TS014 partial leaks are medium; high when the default permits everything or the pair is left wide open; low for ICMP-only leaks | Avoid flooding "default permits ICMP" designs, without downgrading pairs that are fully open |
+| 2026-11-22 | TS014 ICMP-only leaks are low; a MONITOR default rates TS014 high (approved by the maintainer when asking to finish the pending items) | ICMP via the default is a common, low-risk design; a MONITOR default drops nothing |
+| 2026-11-22 | Writes take `expected_version` (content hash from `simulate_change`) and refuse stale writes | The approved effective-access diff must be what is applied |

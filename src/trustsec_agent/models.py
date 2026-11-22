@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
@@ -298,6 +299,19 @@ class Matrix:
             source=str(data.get("source", "snapshot")),
             captured_at=str(data.get("captured_at", datetime.now(tz=UTC).isoformat(timespec="seconds"))),
         )
+
+    @property
+    def version(self) -> str:
+        """Content hash of the policy (SGTs, SGACL content, cells), ignoring capture metadata.
+
+        A preview (simulate_change) reports it; a write passes it back as `expected_version` and is refused if the
+        live policy no longer matches, so what a human approved is exactly what gets applied.
+        """
+        data = self.to_dict()
+        data.pop("source", None)
+        data.pop("captured_at", None)
+        canonical = json.dumps(data, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+        return "sha256:" + hashlib.sha256(canonical.encode("utf-8")).hexdigest()[:32]
 
     def save(self, path: str | Path) -> None:
         Path(path).write_text(json.dumps(self.to_dict(), indent=2) + "\n", encoding="utf-8", newline="\n")

@@ -6,7 +6,7 @@ import re
 from dataclasses import asdict, dataclass, field
 from typing import Any
 
-from .acl import Space, evaluate_aces
+from .acl import AclResult, Space, evaluate_aces
 from .evaluator import Reach, reachability
 from .models import Matrix, Sgt
 
@@ -214,22 +214,38 @@ def analyze(matrix: Matrix) -> Analysis:
         # An allow-list cell with catch-all NONE leaks whatever the default policy permits for its unmatched traffic.
         # Fires for any non-empty leak (not only for a fully permissive default): a default of "deny tcp 23; permit ip"
         # leaks almost as much. High for a fully permissive default or a pair left permitting everything (where it
-        # replaces TS002 at the same severity), medium for a partial leak.
+        # replaces TS002 at the same severity), low for an ICMP-only leak, medium otherwise.
         leak = Space.nothing()
+        pair_space = r.permitted
+        # With a MONITOR default, nothing reaching the default is dropped: everything the cell leaves *unmatched*
+        # passes on the wire (traffic the ENABLED cell denies itself is still dropped). A MONITOR cell is already
+        # TS006 and passes everything, so it is not double-counted here.
+        monitor_default = dcell is not None and dcell.status == "MONITOR" and cell.status != "MONITOR"
         if cell.sgacl_ids and cell.default_rule == "NONE" and r.via == "cell+default":
-            leak = r.permitted - _cell_only_permits(matrix, cell)
+            own = _cell_only(matrix, cell)
+            if monitor_default:
+                leak = own.unmatched
+                pair_space = own.permitted | own.unmatched
+            else:
+                leak = r.permitted - own.permitted
         if not leak.is_empty():
+            if default_permissive or monitor_default or pair_space.is_everything():
+                # the default permits (or, in MONITOR, passes) everything, or the leak leaves the pair wide open
+                severity = "high"
+            elif (leak - Space(icmp=True)).is_empty():
+                severity = "low"  # only ICMP leaks (a common default design): visible, but not noisy
+            else:
+                severity = "medium"
+            via = "MONITOR-mode " if monitor_default else "permissive " if default_permissive else ""
             findings.append(
                 _f(
                     "TS014",
-                    f"Traffic not matched by the cell's SGACLs falls through to the "
-                    f"{'permissive ' if default_permissive else ''}default policy, so this pair also permits: "
-                    f"{leak.describe()}.",
+                    f"Traffic not matched by the cell's SGACLs falls through to the {via}default policy, so this "
+                    f"pair also permits: {leak.describe()}.",
                     "End the SGACL with 'deny ip log' or set the cell catch-all to DENY_IP.",
-                    # high when the default permits everything, or when the leak leaves this pair wide open
-                    severity="high" if default_permissive or r.permitted.is_everything() else "medium",
+                    severity=severity,
                     cell=label,
-                    evidence={"leaked": leak.to_dict()},
+                    evidence={"leaked": leak.to_dict(), "on_the_wire": monitor_default},
                 )
             )
         elif r.permitted.is_everything():
@@ -377,9 +393,10 @@ def analyze(matrix: Matrix) -> Analysis:
     return Analysis(matrix, findings, reach, score, segmented, len(reach))
 
 
-def _cell_only_permits(matrix: Matrix, cell: Any) -> Space:
+def _cell_only(matrix: Matrix, cell: Any) -> AclResult:
+    """The cell's own SGACLs evaluated alone (no catch-all, no default)."""
     aces = [a for sid in cell.sgacl_ids if (acl := matrix.sgacl_by_id.get(sid)) for a in acl.aces]
-    return evaluate_aces(aces).permitted
+    return evaluate_aces(aces)
 
 
 def who_can_reach(matrix: Matrix, dst: Sgt, protocol: str | None = None, port: int | None = None) -> list[dict[str, Any]]:

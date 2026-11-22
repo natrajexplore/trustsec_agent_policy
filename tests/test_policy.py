@@ -338,3 +338,20 @@ def test_intent_work_limits(m):
     with pytest.raises(ValueError, match="group pairs"):
         check_intents(m, many, max_pairs=300)
     assert len(check_intents(m, many)) == 3  # unlimited for trusted callers (CLI), memoized
+
+
+def test_ts014_icmp_only_leak_is_low():
+    # default permits only ICMP; cell A->B allow-lists tcp/443 with catch-all NONE => only ICMP leaks
+    m = _tiny("permit icmp\ndeny ip", "permit tcp dst eq 443")
+    f = [x for x in analyze(m).findings if x.rule_id == "TS014" and x.cell == "A -> B"]
+    assert f and f[0].severity == "low" and f[0].evidence["leaked"]["summary"] == "icmp"
+
+
+def test_ts014_monitor_default_judged_on_the_wire():
+    # default would deny everything, but it is in MONITOR mode: everything the cell doesn't match passes on the wire
+    # the cell's own deny (tcp/22) is still dropped by the ENABLED cell, so it is not part of the leak
+    m = _tiny("deny ip", "permit tcp dst eq 443\ndeny tcp dst eq 22")
+    m.default_cell.status = "MONITOR"
+    f = [x for x in analyze(m).findings if x.rule_id == "TS014" and x.cell == "A -> B"]
+    assert f and f[0].severity == "high" and f[0].evidence["on_the_wire"] is True
+    assert f[0].evidence["leaked"]["tcp"] == "0-21,23-442,444-65535"

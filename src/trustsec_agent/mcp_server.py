@@ -37,7 +37,7 @@ from .analyzers import SEVERITIES, analyze, blast_radius, sgt_summary, who_can_r
 from .diff import diff, simulate
 from .evaluator import evaluate_flow, reachability
 from .intent import check_intents, intents_from_data, load_intents
-from .ise import Backend, IseError, backend_from_env, validate_sgacl_content
+from .ise import Backend, IseError, backend_from_env, check_version, validate_sgacl_content
 from .models import Matrix, PolicyError
 
 # Overwriting a cell or SGACL replaces the previous policy, so clients should ask before running it.
@@ -60,7 +60,8 @@ Never guess whether traffic is allowed: call what_if_flow or effective_access.
 Group names are SGT names (e.g. Employees) or numeric tags (e.g. 4).
 Services are written tcp/443, udp/53 or icmp.
 Before proposing any policy change, run simulate_change and show the effective-access
-diff and new findings to the user. MONITOR cells log but do not drop traffic."""
+diff and new findings to the user. When applying it, pass simulate_change's policy_version
+as expected_version so nothing changed since the user reviewed it. MONITOR cells log but do not drop traffic."""
 
 
 class PolicyContext:
@@ -132,6 +133,15 @@ def _resolve_baseline(requested: str, root: Path | None) -> Path:
     if not path.is_file():
         raise ValueError(f"baseline snapshot '{path.name}' not found in the baseline directory")
     return path
+
+
+def _write_result(result: dict[str, Any], expected_version: str | None) -> dict[str, Any]:
+    if expected_version is None:
+        result["warning"] = (
+            "written without expected_version: concurrent changes made after the preview were not checked. "
+            "Pass the policy_version from simulate_change."
+        )
+    return result
 
 
 def _check_sgacl_content_size(content: str) -> None:
@@ -275,8 +285,11 @@ def build_server(
         if len(changes) > MAX_CHANGES:
             raise ValueError(f"too many changes in one simulation (max {MAX_CHANGES})")
         _check_sgacl_sizes(changes)
-        _, d = simulate(await ctx.matrix(), changes)
-        return d.to_dict()
+        m = await ctx.matrix(refresh=True)
+        _, d = simulate(m, changes)
+        # pass policy_version to update_matrix_cell / update_sgacl as expected_version: the write is refused if the
+        # live policy changed after this preview was reviewed
+        return {**d.to_dict(), "policy_version": m.version}
 
     @mcp.tool(annotations=READ)
     @_friendly
@@ -317,33 +330,48 @@ def build_server(
         @mcp.tool(annotations=WRITE)
         @_friendly
         async def update_matrix_cell(
-            src: str, dst: str, sgacls: list[str], default_rule: str = "DENY_IP", status: str = "ENABLED"
+            src: str,
+            dst: str,
+            sgacls: list[str],
+            default_rule: str = "DENY_IP",
+            status: str = "ENABLED",
+            expected_version: str | None = None,
         ) -> dict[str, Any]:
             """Create or update an egress matrix cell on ISE. Put this behind mcp-guardrail-gateway for approvals.
 
             default_rule: NONE | PERMIT_IP | DENY_IP. status: ENABLED | MONITOR | DISABLED.
+            expected_version: the policy_version returned by simulate_change for the reviewed preview. The write is
+            refused if the policy changed since then. Always pass it.
             """
             m = await ctx.matrix(refresh=True)
             _, d = simulate(
                 m,
                 [{"type": "set_cell", "src": src, "dst": dst, "sgacls": sgacls, "default_rule": default_rule, "status": status}],
             )
-            result = await ctx.backend.set_cell(src, dst, sgacls, default_rule, status)
+            check_version(m, expected_version)  # fail fast; the backend checks again against its own fetch
+            result = await ctx.backend.set_cell(src, dst, sgacls, default_rule, status, expected_version=expected_version)
             ctx.invalidate()
-            return {**result, "effective_access_changes": [a.to_dict() for a in d.access], "new_findings": d.findings_new}
+            return _write_result(
+                {**result, "effective_access_changes": [a.to_dict() for a in d.access], "new_findings": d.findings_new},
+                expected_version,
+            )
 
         @mcp.tool(annotations=WRITE)
         @_friendly
-        async def update_sgacl(name: str, content: str) -> dict[str, Any]:
-            """Replace the ACE content of an existing SGACL. Refuses content with unparseable ACEs."""
+        async def update_sgacl(name: str, content: str, expected_version: str | None = None) -> dict[str, Any]:
+            """Replace the ACE content of an existing SGACL. Refuses content with unparseable ACEs.
+
+            expected_version: the policy_version returned by simulate_change for the reviewed preview (always pass it).
+            """
             _check_sgacl_content_size(content)
             validate_sgacl_content(name, content)
             m = await ctx.matrix(refresh=True)
             m.sgacl(name)  # only existing SGACLs; creating one is a deliberate ISE admin action
             _, d = simulate(m, [{"type": "set_sgacl", "name": name, "content": content}])
-            result = await ctx.backend.set_sgacl(name, content)
+            check_version(m, expected_version)
+            result = await ctx.backend.set_sgacl(name, content, expected_version=expected_version)
             ctx.invalidate()
-            return {**result, "effective_access_changes": [a.to_dict() for a in d.access]}
+            return _write_result({**result, "effective_access_changes": [a.to_dict() for a in d.access]}, expected_version)
 
     @mcp.prompt()
     def zero_trust_review() -> str:

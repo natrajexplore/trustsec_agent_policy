@@ -16,14 +16,20 @@ Invalid input returns `isError: true` with an actionable message (e.g. the list 
 | `blast_radius_of_group` | `src` | Groups and services reachable from `src` |
 | `analyze_policy` | `min_severity` | Summary + findings |
 | `check_zero_trust_intents` | `intents_yaml?` | `{passed, total, results}`. Falls back to `TSA_INTENTS` |
-| `simulate_change` | `changes[]` | Effective-access diff, cell/SGACL diff, new/resolved findings, score before/after |
+| `simulate_change` | `changes[]` | Effective-access diff, cell/SGACL diff, new/resolved findings, score before/after, and `policy_version` (pass it to the write tools) |
 | `diff_against_baseline` | `baseline_snapshot?` | Drift vs `TSA_BASELINE`. A custom `baseline_snapshot` must be a bare `.json` file name inside `TSA_BASELINE_DIR` (default: the directory of `TSA_BASELINE`); paths are refused before any filesystem access |
 | `explain_sgacl` | `name` | ACEs with matched space, errors, shadowed lines, users |
-| `update_matrix_cell` *(writes)* | `src, dst, sgacls[], default_rule, status` | Applies to ISE (or the snapshot), returns the access delta |
-| `update_sgacl` *(writes)* | `name, content` | Existing SGACLs only. Validates the syntax first, then applies |
+| `update_matrix_cell` *(writes)* | `src, dst, sgacls[], default_rule, status, expected_version?` | Applies to ISE (or the snapshot), returns the access delta. With `expected_version` (the `policy_version` of the reviewed preview) it refuses to write if any part of the policy changed since; without it the result carries a `warning` |
+| `update_sgacl` *(writes)* | `name, content, expected_version?` | Existing SGACLs only. Validates the syntax first, then applies; same `expected_version` check |
 
 Write tools exist only with `--enable-writes` / `TSA_ENABLE_WRITES=true` and are annotated `destructiveHint: true`,
 so clients ask before running them.
+
+**Approve what you preview.** `policy_version` is a content hash of the whole policy (SGTs, SGACL content, cells).
+Pass the version from the `simulate_change` that was reviewed as `expected_version`. The write is refused
+(`StalePolicyError`) if anything changed in between, so the effective-access diff that was approved is the one that
+is applied. ERS has no conditional PUT, so the backend also re-reads the target object just before writing; this
+narrows, but cannot fully close, the window for a concurrent write.
 
 `effective_access`, `what_if_flow` and intent results include `caveats`: SGACL lines on the evaluated path that are
 unparseable (excluded) or approximated, and missing SGACLs. A non-empty list means "verify on the device".

@@ -315,8 +315,10 @@ class Backend(Protocol):
     name: str
 
     async def load(self) -> Matrix: ...
-    async def set_cell(self, src: str, dst: str, sgacls: list[str], default_rule: str, status: str) -> dict[str, Any]: ...
-    async def set_sgacl(self, name: str, content: str) -> dict[str, Any]: ...
+    async def set_cell(
+        self, src: str, dst: str, sgacls: list[str], default_rule: str, status: str, expected_version: str | None = None
+    ) -> dict[str, Any]: ...
+    async def set_sgacl(self, name: str, content: str, expected_version: str | None = None) -> dict[str, Any]: ...
 
 
 def _validate_cell(default_rule: str, status: str) -> tuple[str, str]:
@@ -329,6 +331,19 @@ def _validate_cell(default_rule: str, status: str) -> tuple[str, str]:
 
 
 MAX_CELL_SGACLS = 64
+
+
+class StalePolicyError(IseError):
+    """The policy changed between the preview a human approved and the write."""
+
+
+def check_version(m: Matrix, expected_version: str | None) -> None:
+    """Optimistic concurrency: refuse to write if the live policy differs from the previewed one."""
+    if expected_version is not None and m.version != expected_version:
+        raise StalePolicyError(
+            "the TrustSec policy changed since the change was previewed; nothing was written. "
+            "Re-run simulate_change, review the new diff and approve again."
+        )
 
 
 def _validate_sgacl_names(sgacls: list[str]) -> None:
@@ -361,22 +376,26 @@ class FileBackend:
             Path(tmp).unlink(missing_ok=True)
             raise
 
-    async def set_cell(self, src: str, dst: str, sgacls: list[str], default_rule: str, status: str) -> dict[str, Any]:
+    async def set_cell(
+        self, src: str, dst: str, sgacls: list[str], default_rule: str, status: str, expected_version: str | None = None
+    ) -> dict[str, Any]:
         rule, st = _validate_cell(default_rule, status)
         _validate_sgacl_names(sgacls)
         from .diff import apply_change
 
         m = await self.load()
+        check_version(m, expected_version)
         new = apply_change(m, {"type": "set_cell", "src": src, "dst": dst, "sgacls": sgacls, "default_rule": rule, "status": st})
         self._save(new)
         return {"backend": self.name, "cell": f"{new.sgt(src).name} -> {new.sgt(dst).name}", "updated": True}
 
-    async def set_sgacl(self, name: str, content: str) -> dict[str, Any]:
+    async def set_sgacl(self, name: str, content: str, expected_version: str | None = None) -> dict[str, Any]:
         from .diff import apply_change
 
         validate_sgacl_content(name, content)
         m = await self.load()
         m.sgacl(name)  # must exist: same contract as ISE (create SGACLs deliberately, not as a side effect)
+        check_version(m, expected_version)
         self._save(apply_change(m, {"type": "set_sgacl", "name": name, "content": content}))
         return {"backend": self.name, "sgacl": name, "updated": True}
 
@@ -394,7 +413,9 @@ class IseBackend:
         async with self.client() as c:
             return await c.fetch_matrix()
 
-    async def set_cell(self, src: str, dst: str, sgacls: list[str], default_rule: str, status: str) -> dict[str, Any]:
+    async def set_cell(
+        self, src: str, dst: str, sgacls: list[str], default_rule: str, status: str, expected_version: str | None = None
+    ) -> dict[str, Any]:
         rule, st = _validate_cell(default_rule, status)
         _validate_sgacl_names(sgacls)
         async with self.client() as c:
@@ -402,6 +423,7 @@ class IseBackend:
             s, d = m.sgt(src), m.sgt(dst)
             if m.any_sgt is not None and (s is m.any_sgt) != (d is m.any_sgt):
                 raise ValueError("ANY can only be used as ANY -> ANY (the default policy)")
+            check_version(m, expected_version)
             ids = [m.sgacl(n).id for n in sgacls]
             cell = m.cell(s, d)
             if cell is None:
@@ -417,11 +439,21 @@ class IseBackend:
                 )
                 new_id = await c.create_cell(new)
                 return {"backend": self.name, "cell": f"{s.name} -> {d.name}", "created": True, "id": new_id}
+            # ERS has no conditional PUT: re-read the one object right before writing to narrow the race window
+            # (best effort, not atomic).
+            fresh = await c.get("egressmatrixcell", "EgressMatrixCell", cell.id)
+            seen = (
+                list(fresh.get("sgacls") or []),
+                str(fresh.get("defaultRule", "")).upper(),
+                str(fresh.get("matrixCellStatus", "")).upper(),
+            )
+            if expected_version is not None and seen != (cell.sgacl_ids, cell.default_rule, cell.status):
+                raise StalePolicyError(f"cell {s.name} -> {d.name} changed on ISE during the write; nothing was written")
             cell.sgacl_ids, cell.default_rule, cell.status = ids, rule, st
             await c.put_cell(cell)
             return {"backend": self.name, "cell": f"{s.name} -> {d.name}", "updated": True, "id": cell.id}
 
-    async def set_sgacl(self, name: str, content: str) -> dict[str, Any]:
+    async def set_sgacl(self, name: str, content: str, expected_version: str | None = None) -> dict[str, Any]:
         validate_sgacl_content(name, content)
         async with self.client() as c:
             m = await c.fetch_matrix()
@@ -429,6 +461,10 @@ class IseBackend:
                 acl = m.sgacl(name)
             except PolicyError as exc:
                 raise IseError(f"SGACL {name} does not exist on ISE; create it in ISE first") from exc
+            check_version(m, expected_version)
+            fresh = await c.get("sgacl", "Sgacl", acl.id)  # best-effort re-read right before the PUT
+            if expected_version is not None and fresh.get("aclcontent", "") != acl.content:
+                raise StalePolicyError(f"SGACL {name} changed on ISE during the write; nothing was written")
             acl.content = content
             await c.put_sgacl(acl)
             return {"backend": self.name, "sgacl": name, "updated": True, "id": acl.id}

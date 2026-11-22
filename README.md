@@ -33,7 +33,7 @@ gets it wrong. This project computes the answer **exactly**:
 | **ISE-faithful order** | Cell SGACLs → cell catch-all → ANY→ANY default → implicit deny; DISABLED cells skipped; MONITOR = permitted on the wire |
 | **Never under-reports** | Narrowed denies (source port, ICMP type, `established`, one other-IP protocol, IPv4/IPv6-only SGACLs) never count as denying; narrowed permits count as permitting; numeric protocols (`permit 6`) are evaluated as TCP/UDP/ICMP |
 | **Honest about gaps** | Answers that depend on unparseable or approximated ACEs carry `caveats`, and intents show *pass (with caveats)* |
-| **Auditable** | Every verdict names the deciding SGACL, line and ACE. The spec is [docs/semantics.md](docs/semantics.md), and 87 hand-checkable tests pin it |
+| **Auditable** | Every verdict names the deciding SGACL, line and ACE. The spec is [docs/semantics.md](docs/semantics.md), and 92 hand-checkable tests pin it |
 
 ## Use Case
 
@@ -216,7 +216,7 @@ tsagent serve -t streamable-http --host 0.0.0.0 --port 8000  # clients send "Aut
 | `find_sources_reaching(dst, service?)` · `blast_radius_of_group(src)` | Who can reach X / what X can reach |
 | `analyze_policy(min_severity)` · `policy_summary()` | Findings TS001-TS017, posture score |
 | `check_zero_trust_intents(intents_yaml?)` | Intent verification |
-| `simulate_change(changes)` | Effective-access diff, new/resolved findings, score delta |
+| `simulate_change(changes)` | Effective-access diff, new/resolved findings, score delta, `policy_version` for the write |
 | `diff_against_baseline(snapshot?)` | Drift since an approved baseline |
 | `explain_sgacl(name)` · `list_groups()` · `refresh_policy()` | Parsing, inventory, reload |
 | `update_matrix_cell` · `update_sgacl` | **Write tools, only with `--enable-writes`.** Use behind the guardrail gateway |
@@ -244,7 +244,7 @@ The design assumes both.
 | ISE credentials | Environment only (`ISE_*`), never logged or included in `repr`/errors. TLS verification on by default; `http://` and credentials inside `ISE_HOST` refused |
 | ERS client | Pagination links followed only to the configured ISE origin and `/ers/config/`; loops capped; `Retry-After` capped at 30 s; ids URL-encoded; non-idempotent POSTs never blindly retried |
 | MCP transport | stdio by default. HTTP binds 127.0.0.1 with DNS-rebinding protection; any other address requires a bearer token (≥32 chars, constant-time check) |
-| MCP tools | Read-only by default. Write tools only with `--enable-writes`, annotated destructive, validate SGACL syntax, refuse unknown objects, return the effective-access delta |
+| MCP tools | Read-only by default. Write tools only with `--enable-writes`, annotated destructive, validate SGACL syntax, refuse unknown objects, refuse to write if the policy changed since the reviewed preview (`policy_version` / `expected_version`), and return the effective-access delta |
 | Untrusted input | Size limits on every argument, intent work capped (500 intents, 100k group pairs), YAML parsed with `safe_load`, custom baselines restricted to bare file names in `TSA_BASELINE_DIR`, snapshots strictly validated |
 | Change control | Writes are designed to run behind [mcp-guardrail-gateway](https://github.com/natrajexplore/mcp-guardrail-gateway): approval, snapshot, verify, rollback |
 | Supply chain | 5 runtime dependencies, non-root container, CI on Python 3.11-3.13 with lint and tests |
@@ -283,7 +283,7 @@ Report vulnerabilities privately: see [SECURITY.md](SECURITY.md).
 | TS011 | info | Approximated qualifier |
 | TS012 | medium | Cleartext/legacy protocol permitted |
 | TS013 | high | Cell references a missing SGACL |
-| TS014 | high / medium | Allow-list SGACL leaks through the default policy (high when the default or the resulting pair permits everything) |
+| TS014 | high / medium / low | Allow-list SGACL leaks through the default policy (high when the default or the resulting pair permits everything, low for ICMP only) |
 | TS015 | high | Quarantined group can reach other groups |
 | TS016 | low | Unrestricted intra-group (lateral) traffic |
 | TS017 | high | Default policy in MONITOR mode |
@@ -294,7 +294,7 @@ Rationale and remediation for each: [docs/rules.md](docs/rules.md).
 
 ```bash
 pip install -e ".[dev]"
-pytest -q          # 87 tests: parser, range math, evaluator semantics, analyzers, intents, diff/simulate,
+pytest -q          # 92 tests: parser, range math, evaluator semantics, analyzers, intents, diff/simulate,
                    # paginated ERS client against a mock ISE (retries, 401, origin checks, writes),
                    # MCP server end-to-end (limits, baseline restriction, bearer auth), CLI
 ruff check src tests && ruff format --check src tests
