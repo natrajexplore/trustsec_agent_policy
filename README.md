@@ -496,7 +496,7 @@ a production snapshot to a public issue. Redact names first.
 
 | Priority | Item |
 |---|---|
-| Next | Validate `tsagent fetch` + `analyze` against the DevNet ISE sandbox; tag v1.1.0 |
+| Next | Validate `tsagent fetch` + `analyze` against the DevNet ISE sandbox; tag v1.1.0; publish on Cisco DevNet Code Exchange |
 | Soon | Multi-matrix (`matrixId`) support; separate IPv4/IPv6 reachability |
 | Soon | Intent template library (PCI DSS segmentation, IoT, quarantine, OT) |
 | Later | pxGrid context ("which endpoints are in this SGT now"); SXP/IP-SGT awareness |

@@ -34,14 +34,16 @@ Semantics spec: [docs/semantics.md](docs/semantics.md).
   Validated live behind mcp-guardrail-gateway (approval, apply, verify, rollback).
 - **Published (2026-11-22)** at github.com/natrajexplore/trustsec_agent_policy. CI green on Python 3.11/3.12/3.13,
   package build and Docker image build.
-- Not yet validated: against a real ISE (DevNet sandbox). GitHub description/topics and the Code Exchange submission
-  are pending (human steps).
+- **Code Exchange ready (2026-11-28).** `/code-exchange-check` passed; GitHub description and topics are set
+  (`cisco`, `ise`, `mcp`, `microsegmentation`, `sarif`, `trustsec`, `zero-trust`).
+- Not yet validated: against a real ISE (DevNet sandbox). Pending human steps: optional v1.1.0 tag, then the Code
+  Exchange submission.
 
 ## Roadmap
 | Priority | Item |
 |---|---|
 | P1 | Run `tsagent fetch` + analyze against the DevNet ISE sandbox. Fix any ERS field differences |
-| P1 | Set GitHub description/topics, then submit to Code Exchange alongside mcp-guardrail-gateway (published, CI green) |
+| P1 | Submit to Code Exchange alongside mcp-guardrail-gateway (published, CI green, description/topics set) |
 | P2 | Multi-matrix (`matrixId`) support. IPv4/IPv6 `ipVersion` awareness |
 | P2 | Intent templates library (PCI DSS segmentation, IoT, quarantine, OT) |
 | P3 | pxGrid context ("which endpoints are in this SGT now"). SXP/IP-SGT awareness |
