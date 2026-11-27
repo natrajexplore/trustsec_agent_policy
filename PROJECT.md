@@ -32,13 +32,16 @@ Semantics spec: [docs/semantics.md](docs/semantics.md).
   2026-11-21/22 hardening pass (parser, range math, evaluator, analyzers, intents, diff/simulate, ERS client vs mock incl.
   pagination/origin/retry/401/writes, MCP e2e incl. auth and limits, CLI).
   Validated live behind mcp-guardrail-gateway (approval, apply, verify, rollback).
-- Not yet validated: against a real ISE (DevNet sandbox), a Docker image build, or a published GitHub repo.
+- **Published (2026-11-22)** at github.com/natrajexplore/trustsec_agent_policy. CI green on Python 3.11/3.12/3.13,
+  package build and Docker image build.
+- Not yet validated: against a real ISE (DevNet sandbox). GitHub description/topics and the Code Exchange submission
+  are pending (human steps).
 
 ## Roadmap
 | Priority | Item |
 |---|---|
 | P1 | Run `tsagent fetch` + analyze against the DevNet ISE sandbox. Fix any ERS field differences |
-| P1 | Publish, CI green, submit to Code Exchange alongside mcp-guardrail-gateway |
+| P1 | Set GitHub description/topics, then submit to Code Exchange alongside mcp-guardrail-gateway (published, CI green) |
 | P2 | Multi-matrix (`matrixId`) support. IPv4/IPv6 `ipVersion` awareness |
 | P2 | Intent templates library (PCI DSS segmentation, IoT, quarantine, OT) |
 | P3 | pxGrid context ("which endpoints are in this SGT now"). SXP/IP-SGT awareness |

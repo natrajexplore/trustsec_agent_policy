@@ -25,6 +25,12 @@ ruff check src tests && ruff format --check src tests
 5. By contributing you agree your contribution is licensed under the Apache License 2.0.
 
 ## Design principles
-- **Fail safe**: unknown means deny/write/high-risk, never the permissive option.
-- **Deterministic and explainable**: every decision must be traceable to a rule, an ACE line or an audit record.
-- **No secrets at rest**: tokens are stored as SHA-256 digests; secrets are redacted from logs.
+- **Never under-report exposure**: when the engine must approximate, it over-reports (a narrowed deny is not counted
+  as denying; an unparseable ACE never silently matches) and says so with TS011/TS010 and `caveats`. A wrong answer
+  is a security bug. See [docs/semantics.md](docs/semantics.md) and the invariants in [AGENTS.md](AGENTS.md).
+- **Deterministic and explainable**: every verdict is traceable to a cell, an SGACL and an ACE line, and every
+  semantic change comes with a hand-checkable test (e.g. `"tcp/443 udp/123"`), not a snapshot of current output.
+- **No secrets in the repo or in output**: ISE credentials come from the environment only and never appear in logs,
+  errors, snapshots or tool results. Never commit real customer snapshots; they reveal segmentation design.
+- **Stable contracts**: finding IDs (TS001-TS017, TSI) and the `trustsec-matrix/v1` snapshot schema never change
+  meaning; add new IDs at the end.
